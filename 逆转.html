@@ -1,0 +1,650 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>逆转法庭 ～全五章～</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#07070d;color:#fff;user-select:none}
+#game{position:relative;width:100%;height:100vh;height:100dvh;background:radial-gradient(ellipse at 50% 0%,#232345 0%,#11111d 45%,#07070d 100%);cursor:pointer;overflow:hidden}
+#hud{position:absolute;top:0;left:0;right:0;height:56px;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
+#hp{display:flex;gap:4px;font-size:20px}
+#hud-btns{display:flex;gap:8px}
+#hud-btns button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#e8e8f0;padding:7px 13px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit}
+#char-area{position:absolute;left:0;right:0;top:56px;bottom:200px;display:flex;align-items:center;justify-content:center;z-index:10;pointer-events:none}
+#char-sprite{font-size:clamp(90px,16vw,170px);line-height:1;filter:drop-shadow(0 0 34px currentColor)}
+#char-sprite.pop{animation:pop .34s cubic-bezier(.2,1.5,.5,1)}
+@keyframes pop{0%{transform:scale(.5) translateY(28px);opacity:0}60%{transform:scale(1.12) translateY(-6px);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
+#testimony-panel{position:absolute;left:50%;top:56px;transform:translateX(-50%);width:min(780px,92%);max-height:calc(100% - 270px);z-index:30;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(18,20,40,.96),rgba(10,12,26,.96));border:1px solid rgba(120,150,255,.35);border-radius:14px;padding:14px 16px}
+#testimony-title{font-size:15px;color:#8fb4ff;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(120,150,255,.25);text-align:center}
+#testimony-list{overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.stmt{padding:10px 13px;border-radius:9px;font-size:14.5px;line-height:1.6;background:rgba(255,255,255,.04);border:1px solid transparent;color:#c9cfe6;cursor:pointer;transition:.2s}
+.stmt.active{background:linear-gradient(90deg,rgba(90,130,255,.28),rgba(90,130,255,.08));border-color:rgba(120,160,255,.75);color:#fff;transform:translateX(4px)}
+#testimony-nav{display:flex;justify-content:center;gap:14px;margin-top:12px}
+#testimony-nav button{width:52px;height:36px;border-radius:9px;font-size:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;cursor:pointer;font-family:inherit}
+#dialog{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);width:min(880px,94%);min-height:112px;z-index:40;background:linear-gradient(180deg,rgba(16,18,36,.97),rgba(8,9,20,.97));border:1px solid rgba(120,150,255,.3);border-radius:14px;padding:16px 20px 20px}
+#speaker{position:absolute;top:-15px;left:20px;background:linear-gradient(180deg,#2a2f55,#161a33);border:1px solid rgba(140,170,255,.5);border-radius:8px;padding:4px 16px;font-size:13.5px;font-weight:bold}
+#dialog-text{font-size:16px;line-height:1.75;color:#eef1fa;margin-top:6px;white-space:pre-wrap;min-height:52px}
+#next-arrow{position:absolute;right:18px;bottom:10px;font-size:13px;color:#7f9cff;animation:bob 1s infinite}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(4px);opacity:1}}
+#actions{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;gap:14px}
+#actions button{min-width:132px;padding:12px 24px;border-radius:11px;font-size:15px;font-family:inherit;font-weight:bold;cursor:pointer;border:1px solid}
+#btn-press{background:linear-gradient(180deg,#2b5fd9,#1b3c93);border-color:#5d8bff;color:#fff}
+#btn-present{background:linear-gradient(180deg,#d94b2b,#8f2a13);border-color:#ff8763;color:#fff}
+.modal{position:absolute;inset:0;z-index:80;background:rgba(3,4,10,.82);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-box{width:min(820px,100%);max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#141830,#0a0c1c);border:1px solid rgba(120,150,255,.35);border-radius:16px;overflow:hidden}
+.modal-head{padding:14px 20px;font-size:15px;font-weight:bold;background:linear-gradient(90deg,rgba(90,130,255,.25),transparent);border-bottom:1px solid rgba(120,150,255,.22);display:flex;justify-content:space-between;align-items:center}
+.modal-head button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:8px;padding:5px 14px;cursor:pointer;font-family:inherit;font-size:13px}
+.modal-body{display:flex;flex:1;overflow:hidden}
+.rec-list{width:46%;overflow-y:auto;padding:12px;border-right:1px solid rgba(255,255,255,.08)}
+.rec-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;margin-bottom:7px;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid transparent;font-size:14px}
+.rec-item:hover{background:rgba(120,160,255,.18)}
+.rec-item.sel{background:linear-gradient(90deg,rgba(90,130,255,.32),transparent);border-color:rgba(120,160,255,.7)}
+.rec-icon{font-size:20px}
+.rec-detail{flex:1;padding:18px;overflow-y:auto;font-size:14px;line-height:1.8;color:#cfd6ee}
+#btn-do-present{margin-top:18px;padding:11px 26px;border-radius:10px;font-size:14.5px;font-family:inherit;font-weight:bold;cursor:pointer;background:linear-gradient(180deg,#d94b2b,#8f2a13);border:1px solid #ff8763;color:#fff}
+#invest-modal .modal-box{width:min(560px,100%)}
+#invest-spots{padding:18px;display:flex;flex-direction:column;gap:11px;max-height:60vh;overflow-y:auto}
+.spot-btn{padding:15px 18px;border-radius:11px;font-size:15px;text-align:left;font-family:inherit;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(120,150,255,.28);color:#dfe5f8;display:flex;justify-content:space-between;align-items:center}
+.spot-btn:hover{background:rgba(90,130,255,.24);transform:translateX(4px)}
+.spot-btn.done{opacity:.5;border-style:dashed}
+.spot-btn .tag{font-size:12px;color:#7f9cff}
+#btn-end-invest{margin:0 18px 18px;padding:14px;border-radius:11px;font-size:15px;font-weight:bold;font-family:inherit;cursor:pointer;background:linear-gradient(180deg,#2b9e5f,#146b3a);border:1px solid #57e39a;color:#fff}
+#title-screen,#end-screen,#chapter-screen{position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse at center,#1b1d3a,#06060c 75%);padding:20px}
+#title-screen h1{font-size:clamp(38px,8vw,72px);letter-spacing:10px;background:linear-gradient(180deg,#fff,#7f9cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#title-screen p{font-size:clamp(14px,2.6vw,19px);color:#9aa6cc;letter-spacing:5px}
+#btn-start{margin-top:14px;padding:15px 54px;border-radius:13px;font-size:17px;font-weight:bold;font-family:inherit;letter-spacing:3px;cursor:pointer;background:linear-gradient(180deg,#2b5fd9,#16296b);border:1px solid #6f9bff;color:#fff}
+#chapter-screen h2{font-size:clamp(24px,5vw,38px);letter-spacing:8px}
+#chapter-list{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:1000px}
+.chapter-card{width:min(210px,80vw);padding:20px 16px;border-radius:16px;background:linear-gradient(180deg,#1a1e3a,#0a0c1c);border:1px solid rgba(120,150,255,.35);cursor:pointer;text-align:center;position:relative;transition:.22s}
+.chapter-card:hover{transform:translateY(-7px) scale(1.03);border-color:rgba(120,160,255,.9)}
+.chapter-card.cleared{border-color:rgba(87,227,154,.7)}
+.ch-num{font-size:12px;color:#7f9cff;letter-spacing:4px;margin-bottom:8px}
+.ch-title{font-size:17px;font-weight:bold;margin-bottom:9px}
+.ch-desc{font-size:12px;color:#8b93b5;line-height:1.7}
+.ch-icon{font-size:30px;margin-bottom:10px}
+.ch-cleared{position:absolute;top:8px;right:10px;font-size:13px;color:#57e39a}
+#end-screen h2{font-size:clamp(28px,6vw,48px);letter-spacing:6px}
+#end-screen .verdict{font-size:clamp(20px,4vw,30px);color:#57e39a}
+#end-screen .verdict.bad{color:#ff6b6b}
+#end-screen button{margin-top:10px;padding:13px 40px;border-radius:11px;font-size:15px;font-family:inherit;cursor:pointer;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff}
+#objection{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(0);font-size:clamp(46px,11vw,110px);font-weight:900;color:#ff3b3b;text-shadow:0 0 30px #ff0000,5px 5px 0 #6b0000;z-index:150;pointer-events:none;opacity:0;white-space:nowrap}
+#objection.animate{animation:objIn .95s forwards}
+@keyframes objIn{0%{transform:translate(-50%,-50%) scale(3.2);opacity:0}18%{transform:translate(-50%,-50%) scale(1) rotate(-3deg);opacity:1}72%{transform:translate(-50%,-50%) scale(1) rotate(-3deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1.35);opacity:0}}
+#game.shake{animation:shake .38s}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-9px,4px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(5px,4px)}}
+.hidden{display:none!important}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 22px;border-radius:8px;font-size:14px;z-index:999;pointer-events:none;opacity:0;transition:.3s;max-width:90vw;text-align:center}
+#file-warn{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;line-height:2;font-size:15px}
+#file-warn h2{color:#ff6b6b;margin-bottom:18px;font-size:22px}
+#file-warn b{color:#ffd166}
+@media (max-width:640px){
+  #dialog{bottom:70px;padding:14px 16px 18px}
+  #dialog-text{font-size:14.5px}
+  #actions button{min-width:104px;padding:11px 16px;font-size:14px}
+  .stmt{font-size:13.5px;padding:9px 11px}
+  .modal-body{flex-direction:column}
+  .rec-list{width:100%;max-height:38%;border-right:none;border-bottom:1px solid rgba(255,255,255,.08)}
+  #chapter-list{flex-direction:column;align-items:center}
+}
+</style>
+</head>
+<body>
+<div id="file-warn" style="display:none">
+  <h2>⚠ 请用 http:// 打开本页面</h2>
+  <p>当前是 <b>file://</b> 协议，浏览器会拦截外部 MP3 加载。</p>
+  <p style="margin-top:14px">最省事的解决办法：</p>
+  <p>把本 HTML 文件保存为 <b>index.html</b>，上传到 GitHub 仓库 <b>917813</b> 的根目录<br>
+  然后访问 <b>https://sans917813.github.io/917813/</b></p>
+</div>
+<div id="game">
+  <div id="hud">
+    <div id="hp"></div>
+    <div id="hud-btns">
+      <button id="btn-sound">🔊</button>
+      <button id="btn-music">🎵</button>
+      <button id="btn-record">📁 法庭记录</button>
+      <button id="btn-restart">↻ 重来</button>
+    </div>
+  </div>
+  <div id="char-area"><div id="char-sprite"></div></div>
+  <div id="testimony-panel" class="hidden">
+    <div id="testimony-title"></div>
+    <div id="testimony-list"></div>
+    <div id="testimony-nav"><button id="btn-prev">◀</button><button id="btn-next">▶</button></div>
+  </div>
+  <div id="dialog">
+    <div id="speaker"></div>
+    <div id="dialog-text"></div>
+    <div id="next-arrow">▼</div>
+  </div>
+  <div id="actions" class="hidden">
+    <button id="btn-press">追问</button>
+    <button id="btn-present">举证</button>
+  </div>
+  <div id="record-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head"><span>法庭记录</span><button id="record-close">关闭 ✕</button></div>
+      <div class="modal-body">
+        <div class="rec-list" id="rec-list"></div>
+        <div class="rec-detail" id="rec-detail"><p style="color:#6b7599">请选择左侧的证物查看详情。</p></div>
+      </div>
+    </div>
+  </div>
+  <div id="invest-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head"><span>调查</span></div>
+      <div id="invest-spots"></div>
+      <button id="btn-end-invest" class="hidden">结束调查 ▶</button>
+    </div>
+  </div>
+  <div id="objection">异议！</div>
+  <div id="title-screen">
+    <h1>逆转法庭</h1>
+    <p>～ 全五章 ～</p>
+    <button id="btn-start">开始游戏</button>
+  </div>
+  <div id="chapter-screen" class="hidden">
+    <h2>选择章节</h2>
+    <div id="chapter-list"></div>
+  </div>
+  <div id="end-screen" class="hidden"></div>
+  <div id="toast"></div>
+</div>
+<script>
+/* file:// 检测 */
+if(location.protocol === 'file:'){
+  document.getElementById('file-warn').style.display = 'flex';
+}
+</script>
+<script>
+/* ============ 音乐引擎（audio 同步播放版） ============ */
+const BGM_URLS = {
+  invest: [
+    'bgm-invest.mp3',
+    'https://cdn.jsdelivr.net/gh/sans917813/917813@main/bgm-invest.mp3',
+    'https://sans917813.github.io/917813/bgm-invest.mp3'
+  ],
+  court: [
+    'bgm-court.mp3',
+    'https://cdn.jsdelivr.net/gh/sans917813/917813@main/bgm-court.mp3',
+    'https://sans917813.github.io/917813/bgm-court.mp3'
+  ],
+  tense: [
+    'bgm-tense.mp3',
+    'https://cdn.jsdelivr.net/gh/sans917813/917813@main/bgm-tense.mp3',
+    'https://sans917813.github.io/917813/bgm-tense.mp3'
+  ]
+};
+let bgmAudio = null, currentBgmType = 'none', soundOn = true, musicOn = true;
+let audioCtx = null, webBgmTimer = null;
+let bgmUrlIdx = 0, bgmUrls = [];
+
+const BGM_INVEST=[[0,293.66,.22],[.22,349.23,.22],[.44,440,.22],[.66,392,.22],[.88,349.23,.44],[1.32,329.63,.22],[1.54,293.66,.44],[2.0,261.63,.22],[2.22,293.66,.22],[2.44,329.63,.22],[2.66,349.23,.22],[2.88,293.66,.66]];
+const BGM_COURT=[[0,440,.16],[.16,440,.16],[.32,523.25,.16],[.48,440,.16],[.64,392,.16],[.8,440,.32],[1.12,523.25,.16],[1.28,587.33,.16],[1.44,523.25,.16],[1.6,440,.32],[2.0,392,.16],[2.16,440,.16],[2.32,523.25,.16],[2.48,440,.16],[2.64,349.23,.16],[2.8,392,.16],[2.96,440,.32],[3.28,523.25,.16],[3.44,440,.16],[3.6,392,.32]];
+const BGM_TENSE=[[0,220,.09],[.09,261.63,.09],[.18,329.63,.09],[.27,440,.09],[.36,329.63,.09],[.45,261.63,.09],[.54,220,.09],[.63,261.63,.09],[.72,329.63,.09],[.81,440,.09],[.9,523.25,.09],[.99,440,.09],[1.08,329.63,.09],[1.17,261.63,.09],[1.26,220,.18]];
+
+function showToast(msg){
+  const t=document.getElementById('toast'); if(!t) return;
+  t.textContent=msg; t.style.opacity='1';
+  clearTimeout(t._timer); t._timer=setTimeout(()=>{ t.style.opacity='0'; }, 5000);
+}
+function initAudio(){
+  if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state==='suspended'){
+    setTimeout(()=>audioCtx.resume().catch(()=>{}), 10);
+  }
+}
+function playBGM(type){
+  currentBgmType = type;
+  if(!musicOn || type==='none'){
+    if(bgmAudio) bgmAudio.pause();
+    stopWebBGM();
+    return;
+  }
+  stopWebBGM();
+  if(!bgmAudio){
+    bgmAudio = new Audio();
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.5;
+  }
+  bgmUrls = BGM_URLS[type] || [];
+  bgmUrlIdx = 0;
+  tryPlayBGM(type);
+}
+function tryPlayBGM(type){
+  if(bgmUrlIdx >= bgmUrls.length){
+    showToast('⚠ 全部链接失败 → 合成音乐');
+    playWebBGM(type);
+    return;
+  }
+  const url = bgmUrls[bgmUrlIdx];
+  let failed = false;
+  const handleFail = (reason)=>{
+    if(failed) return;
+    failed = true;
+    console.log('BGM fail:', type, bgmUrlIdx, url, reason);
+    bgmUrlIdx++;
+    tryPlayBGM(type);
+  };
+  bgmAudio.onerror = ()=>handleFail('error');
+  bgmAudio.pause();
+  bgmAudio.src = url;
+  const p = bgmAudio.play();
+  if(p){
+    p.then(()=>{
+      bgmAudio.onerror = null;
+      showToast('♪ MP3：'+type);
+    }).catch(err=>handleFail(err.name));
+  }
+}
+function stopBGM(){
+  if(bgmAudio) bgmAudio.pause();
+  stopWebBGM();
+  currentBgmType = 'none';
+}
+function playWebBGM(type){
+  stopWebBGM();
+  if(!audioCtx) initAudio();
+  if(!audioCtx || !musicOn) return;
+  if(audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
+  const patterns = {invest:BGM_INVEST, court:BGM_COURT, tense:BGM_TENSE};
+  const pattern = patterns[type] || BGM_INVEST;
+  const loopLen = Math.max(...pattern.map(p=>p[0]+p[1])) + 0.35;
+  function scheduleLoop(){
+    const now = audioCtx.currentTime + 0.05;
+    pattern.forEach(([t,f,d])=>{
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type==='tense' ? 'sawtooth' : 'square';
+      o.frequency.setValueAtTime(f, now+t);
+      g.gain.setValueAtTime(0.0001, now+t);
+      g.gain.linearRampToValueAtTime(type==='tense'?0.07:0.11, now+t+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+t+d);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now+t); o.stop(now+t+d+0.03);
+    });
+  }
+  scheduleLoop();
+  webBgmTimer = setInterval(scheduleLoop, loopLen * 1000);
+  showToast('♪ 合成音乐：'+type);
+}
+function stopWebBGM(){ if(webBgmTimer){ clearInterval(webBgmTimer); webBgmTimer = null; } }
+function unlockAudio(){ initAudio(); }
+
+document.addEventListener('click', ()=>{
+  if(bgmAudio && bgmAudio.src && bgmAudio.paused && currentBgmType !== 'none' && musicOn){
+    bgmAudio.play().catch(()=>{});
+  }
+}, true);
+
+/* ============ 音效 ============ */
+function beep(freq,dur,type='sine',vol=0.08,delay=0){
+  if(!soundOn||!audioCtx) return;
+  const t0=audioCtx.currentTime+delay;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t0); g.gain.setValueAtTime(vol,t0);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+const SFX={
+  click(){ beep(880,.045,'square',.05); },
+  text(){ beep(1500,.012,'square',.018); },
+  cursor(){ beep(660,.04,'triangle',.045); },
+  gain(){ [523,659,784].forEach((f,i)=>beep(f,.14,'triangle',.07,i*.07)); },
+  objection(){ if(!soundOn||!audioCtx) return; [392,523,659,880].forEach((f,i)=>beep(f,.18,'sawtooth',.09,i*.055)); beep(130,.5,'sawtooth',.06); },
+  wrong(){ if(!soundOn||!audioCtx) return; [300,240,180,120].forEach((f,i)=>beep(f,.16,'square',.07,i*.09)); },
+  win(){ if(!soundOn||!audioCtx) return; [523,659,784,1047,1319,1568].forEach((f,i)=>beep(f,.3,'triangle',.075,i*.13)); }
+};
+
+/* ============ 角色 ============ */
+const CHARS={
+  naruhodo:{name:'林律师',emoji:'🧑‍💼',color:'#4a90d9'},
+  judge:{name:'审判长',emoji:'👨‍⚖️',color:'#c9a227'},
+  prosecutor:{name:'白石检察官',emoji:'🧐',color:'#c0392b'},
+  maya:{name:'助手 小月',emoji:'👩',color:'#9b59b6'},
+  witness:{name:'证人',emoji:'👷',color:'#27ae60'},
+  boss:{name:'店长',emoji:'👨‍🦱',color:'#16a085'},
+  laoli:{name:'画廊老板 老李',emoji:'🧓',color:'#e67e22'},
+  laowu:{name:'合伙人 老吴',emoji:'🧔',color:'#e67e22'},
+  defendant:{name:'被告 小美',emoji:'👩‍🦰',color:'#e91e63'},
+  tianbian:{name:'田边刑警',emoji:'👮',color:'#3498db'},
+  zuoteng:{name:'自由摄影师 佐藤',emoji:'📸',color:'#e91e63'},
+  heiyan:{name:'黑岩豪',emoji:'👹',color:'#8e44ad'},
+  boss2:{name:'便利店店长',emoji:'🧑',color:'#16a085'},
+  xiaogang:{name:'助手 小刚',emoji:'🧑‍🎨',color:'#27ae60'},
+  yamamoto:{name:'助手 山本',emoji:'🧑‍💼',color:'#27ae60'}
+};
+const S=(who,text)=>({t:'say',who,text});
+
+/* ============ 章节数据 ============ */
+const CHAPTERS={};
+
+CHAPTERS.ch1={id:'ch1',num:'第一章',title:'消失的钻石项链',icon:'💎',desc:'珠宝店百万钻石项链被盗，店员小美被指控。',
+evidence:{
+  overview:{name:'案件概要',icon:'📄',desc:'星光珠宝店盗窃案。\n· 案发时间：20:00 左右\n· 被盗：钻石项链「星之泪」\n· 被告：店员 小美'},
+  video:{name:'监控录像',icon:'📹',desc:'20:00 小美走进储物间\n20:01 大壮在柜台前\n20:02 大壮离开\n20:05 大壮把手伸进柜台\n20:10 大壮离开'},
+  fingerprint:{name:'指纹鉴定书',icon:'🔬',desc:'项链上只有大壮的指纹。小美的指纹：未检出。'},
+  rule:{name:'员工守则',icon:'📋',desc:'接触贵重商品必须戴手套。但几乎没人遵守。'}
+},
+intro:[S('maya','林律师！不好啦——！'),S('naruhodo','小月？冷静点。'),S('maya','星光珠宝店的钻石项链被偷了！小美被抓了！'),S('naruhodo','先别急，先去现场看看。'),{t:'evidence',id:'overview'}],
+spots:{
+  counter:{name:'柜台',script:[S('boss','你们是辩护方的？'),S('naruhodo','想了解一下昨晚的情况。'),S('boss','锁没被撬，有人用钥匙打开的。钥匙两把，一把在我这，一把在保安室。'),{t:'evidence',id:'rule'},S('boss','警方做过指纹鉴定，我这留了一份。'),{t:'evidence',id:'fingerprint'}]},
+  monitor:{name:'监控室',script:[S('boss','监控录像拷一份给你们。'),{t:'evidence',id:'video'},S('naruhodo','（20点整小美在储物间，柜台前站的是大壮。）')]},
+  witness:{name:'保安 大壮',script:[S('witness','昨晚8点整我听到响声，立刻跑过去看到小美拿着项链。'),S('naruhodo','（和监控对不上。）')]}
+},
+courtIntro:[S('judge','现在开庭。审理小美涉嫌盗窃一案。'),S('prosecutor','检察方准备完毕。'),S('naruhodo','辩护方准备完毕。'),S('prosecutor','请传唤证人 大壮。'),S('witness','我来了。')],
+testimonies:[
+  {title:'大壮的证词 ～案发当时～',statements:[
+    {text:'晚上8点整，我听到柜台方向传来响声。',press:[S('witness','8点整。')],present:null},
+    {text:'我立刻跑过去，看到小美站在打开的柜台前。',press:[S('witness','千真万确！')],present:{evidence:'video',after:[{t:'objection'},S('naruhodo','8点整被告在储物间！'),S('naruhodo','站在柜台前的是你自己！'),S('witness','我记错时间了！'),S('judge','重新陈述。')]}},
+    {text:'她手里拿着那条钻石项链。',press:[S('witness','亮闪闪的！')],present:null},
+    {text:'店里当时只有我们两个人。',press:[S('witness','不是她还能是谁？')],present:null}],
+    after:[S('naruhodo','（他改口了……）')]},
+  {title:'大壮的证词 ～目击～',statements:[
+    {text:'时间我确实记错了。',press:[S('witness','是我记错了！')],present:null},
+    {text:'我是在8点02分看到小美的。',press:[S('witness','她从储物间出来！')],present:null},
+    {text:'她手里拿着项链，我看得清清楚楚！',press:[S('witness','绝对没错！')],present:{evidence:'fingerprint',after:[{t:'objection'},S('naruhodo','项链上只有你的指纹！'),S('witness','我、我只是检查时碰了一下！'),S('judge','请就"检查"详细陈述。')]}},
+    {text:'她一定是趁我不注意偷走的！',press:[S('witness','没错！')],present:null}],
+    after:[S('naruhodo','（他承认碰过项链。）')]},
+  {title:'大壮的证词 ～最后的挣扎～',statements:[
+    {text:'我确实碰过项链，但那是在做例行检查！',press:[S('witness','天经地义！')],present:null},
+    {text:'8点05分，我把项链放回了柜台。',press:[S('witness','放回去了！')],present:{evidence:'video',after:[{t:'objection'},S('naruhodo','监控显示你拿走了项链！'),S('witness','呜哇——！是我干的！'),S('judge','被告小美，无罪！')]}},
+    {text:'之后我就去巡逻了！',press:[S('witness','我发誓！')],present:null}],
+    after:null}],
+ending:[S('judge','被告小美，当庭释放。'),S('maya','太好了！小美！'),S('naruhodo','（真相只有一个。）'),{t:'win'}],
+autoGive:['video','fingerprint'],bgm:{invest:'invest',court:'court'}};
+
+CHAPTERS.ch2={id:'ch2',num:'第二章',title:'密室中的画家',icon:'🎨',desc:'画家王大师死在密室画室，助手小刚被指控。',
+evidence:{
+  c2_overview:{name:'案件概要',icon:'📄',desc:'王大师死在画室，头部钝器。被告：助手小刚。画室从内部反锁。'},
+  c2_photo:{name:'现场照片',icon:'📷',desc:'门从内部锁住，窗台有胶带痕迹。凶器雕塑底座在角落。'},
+  c2_sculpture:{name:'凶器雕塑底座',icon:'🗿',desc:'检出小刚和王大师的指纹。'},
+  c2_video:{name:'便利店监控',icon:'📹',desc:'19:50 小刚进店，20:10 离开。便利店到画室步行15分钟。'},
+  c2_message:{name:'短信记录',icon:'📱',desc:'王大师手机："钱的事不能再拖了。"发件人：老李。'}
+},
+intro:[S('maya','林律师！又出事了！'),S('naruhodo','这次又是什么？'),S('maya','画家王大师死在画室里了！密室！'),S('maya','警察抓了助手小刚。'),S('naruhodo','带我去现场。'),{t:'evidence',id:'c2_overview'}],
+spots:{
+  studio:{name:'画室',script:[S('naruhodo','插销从内部锁住，窗户也锁着，但窗台……'),{t:'evidence',id:'c2_photo'},S('naruhodo','（窗台上有胶带痕迹。）'),{t:'evidence',id:'c2_sculpture'},S('naruhodo','（上面有小刚和王大师的指纹。）')]},
+  store:{name:'便利店',script:[S('boss2','监控拍到了小刚。'),{t:'evidence',id:'c2_video'},S('naruhodo','（19:50进店，20:10离开。案发是20:00。）')]},
+  gallery:{name:'画廊老板 老李',script:[S('laoli','晚上8点我去找王大师，门锁着，我叫小刚一起撞开。'),S('naruhodo','（8点……）'),{t:'evidence',id:'c2_message'},S('naruhodo','（老李和王大师有金钱纠纷。）')]}
+},
+courtIntro:[S('judge','现在开庭。审理王大师被害一案。'),S('prosecutor','准备完毕。'),S('naruhodo','准备完毕。'),S('prosecutor','请传唤证人 老李。'),S('laoli','我来了。')],
+testimonies:[
+  {title:'老李的证词 ～案发当晚～',statements:[
+    {text:'晚上8点，我去找王大师谈画展的事。',press:[S('laoli','8点整。')],present:null},
+    {text:'门从里面锁着，我敲了好久没人应。',press:[S('laoli','敲了半天！')],present:null},
+    {text:'我叫小刚来帮忙，我们一起撞开了门。',press:[S('laoli','一下就撞开了。')],present:null},
+    {text:'小刚第一个冲进去，手里还拿着雕塑底座！',press:[S('laoli','我看得清清楚楚！')],present:{evidence:'c2_photo',after:[{t:'objection'},S('naruhodo','雕塑底座在房间角落，离门口有好几米！'),S('naruhodo','他怎么可能一进门就拿着？'),S('laoli','我记错了！'),S('judge','重新陈述。')]}}],
+    after:[S('naruhodo','（第一句改口了。）')]},
+  {title:'老李的证词 ～密室～',statements:[
+    {text:'好吧，凶器的事是我记错了。',press:[S('laoli','我记性不好。')],present:null},
+    {text:'但门确实是从里面锁的，这是密室。',press:[S('laoli','插销都插着！')],present:null},
+    {text:'而且只有小刚有画室钥匙。',press:[S('laoli','钥匙只有一把！')],present:null},
+    {text:'所以只有他能制造密室！',press:[S('laoli','不是他是谁？')],present:{evidence:'c2_photo',after:[{t:'objection'},S('naruhodo','窗台上有胶带痕迹！有人从外面把插销拉上，伪造密室！'),S('laoli','什么？！'),S('judge','这不是真正的密室？'),S('naruhodo','正是。'),S('judge','重新陈述！')]}}],
+    after:[S('naruhodo','（密室被推翻了。）')]},
+  {title:'老李的证词 ～最后的挣扎～',statements:[
+    {text:'好吧，密室可能是伪造的。',press:[S('laoli','但这不能说明什么！')],present:null},
+    {text:'但小刚有钥匙，他可以直接开门进去。',press:[S('laoli','有钥匙就是有嫌疑！')],present:null},
+    {text:'而且凶器上只有小刚的指纹。',press:[S('laoli','指纹不会骗人！')],present:null},
+    {text:'案发时他就在画室，毋庸置疑！',press:[S('laoli','他肯定在！')],present:{evidence:'c2_video',after:[{t:'objection'},S('naruhodo','小刚19:50进便利店，20:10才离开！'),S('naruhodo','便利店到画室步行15分钟，他不可能在案发时出现！'),S('laoli','呜……！'),S('naruhodo','证人老李！你拥有备用钥匙，还有金钱纠纷！'),S('laoli','……我认了。'),S('judge','被告小刚，无罪！')]}}],
+    after:null}],
+ending:[S('judge','真凶老李当场认罪。被告小刚，当庭释放。'),S('maya','太好了！小刚！'),S('naruhodo','（密室，终究不是完美的犯罪。）'),{t:'win'}],
+autoGive:['c2_photo','c2_video'],bgm:{invest:'invest',court:'court'}};
+
+CHAPTERS.ch3={id:'ch3',num:'第三章',title:'最后的逆转',icon:'⚖️',desc:'林律师的老师老陈在事务所被杀，林律师竟被指控……',
+evidence:{
+  c3_overview:{name:'案件概要',icon:'📄',desc:'老陈在事务所被刺身亡。案发21:00。被告：林律师。'},
+  c3_video:{name:'监控录像',icon:'📹',desc:'20:30 老吴进入，21:00 老吴离开，21:10 林律师进入。'},
+  c3_contract:{name:'合同文件',icon:'📑',desc:'老吴挪用公款300万。老陈掌握证据，准备报警。'}
+},
+intro:[S('maya','林律师……老陈老师被杀了……'),S('naruhodo','什么？！'),S('maya','警方说……嫌疑人……是你……'),S('naruhodo','……我？'),S('naruhodo','（好。既然这样，我就自己为自己辩护。）'),{t:'evidence',id:'c3_overview'}],
+spots:{
+  office:{name:'老陈事务所',script:[S('naruhodo','老师……'),{t:'evidence',id:'c3_video'},S('naruhodo','（20:30老吴进，21:00离开，21:10我才到。）'),{t:'evidence',id:'c3_contract'},S('naruhodo','（老吴挪用公款的合同！）')]},
+  police:{name:'警察局',script:[S('tianbian','林律师，你来了。'),S('naruhodo','我需要案件的全部资料。'),S('tianbian','都在这里了。')]},
+  wu:{name:'合伙人 老吴',script:[S('laowu','林律师……节哀。'),S('naruhodo','你昨晚的行踪？'),S('laowu','……我9点才到。'),S('naruhodo','（9点？但监控显示……）')]}
+},
+courtIntro:[S('judge','现在开庭。审理老陈被害一案。'),S('prosecutor','准备完毕。'),S('naruhodo','我准备完毕。'),S('prosecutor','请传唤证人 老吴。'),S('laowu','我来了。')],
+testimonies:[
+  {title:'老吴的证词 ～案发当晚～',statements:[
+    {text:'我9点整到了事务所。',press:[S('laowu','9点整。')],present:{evidence:'c3_video',after:[{t:'objection'},S('naruhodo','监控显示20:30你就进去了！'),S('laowu','我记错时间了！'),S('judge','重新陈述。')]}},
+    {text:'一进门就看到老陈倒在地。',press:[S('laowu','我吓坏了。')],present:null},
+    {text:'林律师站在旁边，手里拿着刀。',press:[S('laowu','我看得清清楚楚！')],present:null},
+    {text:'我立刻报了警。',press:[S('laowu','当然要报警啊。')],present:null}],
+    after:[S('naruhodo','（第一句改口了。）')]},
+  {title:'老吴的证词 ～时间线～',statements:[
+    {text:'我8点半到，8点50就走了。',press:[S('laowu','前后20分钟。')],present:{evidence:'c3_video',after:[{t:'objection'},S('naruhodo','监控显示你21:00才离开！'),S('naruhodo','你在里面待了整整30分钟！'),S('laowu','什么？！'),S('judge','重新陈述！')]}},
+    {text:'走的时候老陈还活着。',press:[S('laowu','还打了招呼！')],present:null},
+    {text:'林律师是后来才到的。',press:[S('laowu','他9点10分才来。')],present:null},
+    {text:'我根本没有杀人动机。',press:[S('laowu','我们是好朋友！')],present:null}],
+    after:[S('naruhodo','（时间线被戳穿了。）')]},
+  {title:'老吴的证词 ～最后的挣扎～',statements:[
+    {text:'好吧，我在里面待了30分钟。',press:[S('laowu','那又怎样？')],present:null},
+    {text:'我走的时候老陈确实还活着。',press:[S('laowu','我发誓！')],present:null},
+    {text:'林律师后来才到，他来了之后老陈才死。',press:[S('laowu','所以凶手是他！')],present:null},
+    {text:'我和老陈是最好的朋友，我没有动机。',press:[S('laowu','我怎么可能杀他？')],present:{evidence:'c3_contract',after:[{t:'objection'},S('naruhodo','你挪用公款300万，老陈掌握了证据！'),S('naruhodo','案发前一天，老陈准备报警！'),S('laowu','呜哇——！是我干的。'),S('judge','被告林律师，无罪！')]}}],
+    after:null}],
+ending:[S('judge','真凶老吴当场认罪。被告林律师，当庭释放。'),S('naruhodo','老师……我做到了。'),S('naruhodo','（真相永远只有一个。）'),{t:'win'}],
+autoGive:['c3_video','c3_contract'],bgm:{invest:'invest',court:'court'}};
+
+CHAPTERS.ch4={id:'ch4',num:'第四章',title:'逆转，然后再见',icon:'🌙',desc:'葫芦湖命案。白石检察官被控杀害恩师，真相指向15年前的「白夜事件」。',
+evidence:{
+  c4_overview:{name:'案件概要',icon:'📄',desc:'葫芦湖杀人案。被害者：星野律师。被告：白石检察官。'},
+  c4_bullet:{name:'子弹',icon:'🔫',desc:'从现场找到的子弹。口径与白石的手枪一致。'},
+  c4_pistol:{name:'手枪',icon:'🔫',desc:'白石检察官的配枪。弹仓少了2发子弹。'},
+  c4_autopsy:{name:'尸体的解剖记录',icon:'📋',desc:'星野律师的尸体解剖记录。死因：头部钝器。'},
+  c4_autopsy2:{name:'星野律师的解剖记录',icon:'📋',desc:'更新：死因头部钝器。※体内未检出子弹。',replaces:'c4_autopsy'},
+  c4_lake:{name:'湖的照片',icon:'📷',desc:'佐藤拍摄。湖面上有船，船上有两个人影。'},
+  c4_lake2:{name:'湖的照片（放大）',icon:'📷',desc:'放大后能清楚看到船上两人，以及开枪的火光。',replaces:'c4_lake'},
+  c4_camera:{name:'佐藤的照相机',icon:'📷',desc:'声音感应相机。听到巨响自动拍照。'},
+  c4_metal:{name:'金属探测器',icon:'🔦',desc:'靠近金属会发出警报。'},
+  c4_oldcase:{name:'白夜事件资料',icon:'📁',desc:'15年前白夜事件。地点：葫芦湖附近电梯。被害人：白石的父亲。'},
+  c4_oldphoto:{name:'白夜事件照片',icon:'🖼️',desc:'电梯门上有两处弹痕。'},
+  c4_letter:{name:'白石的委托书',icon:'📜',desc:'「我委托林律师为我辩护。——白石」'}
+},
+intro:[S('maya','林律师！白石检察官被逮捕了！'),S('naruhodo','什么？！'),S('maya','说是杀了人……在葫芦湖那边。'),S('naruhodo','白石……杀人？'),S('maya','他拒绝聘请律师，说不需要辩护。'),S('naruhodo','带我去拘留所。'),{t:'evidence',id:'c4_overview'}],
+spots:{
+  detention:{name:'拘留所',script:[S('prosecutor','……你来了，林。'),S('naruhodo','白石！这到底是怎么回事？'),S('prosecutor','人是我杀的。我不需要辩护。'),S('naruhodo','（他拒绝辩护……一定有隐情。）')]},
+  lake_entrance:{name:'葫芦湖公园入口',script:[S('tianbian','律师！你来啦。'),S('tianbian','白石检察官什么都不肯说。'),S('naruhodo','（白石的沉默……和15年前的事有关吗？）')]},
+  plaza:{name:'公园广场',script:[S('naruhodo','（长凳上有个金属探测器。）'),{t:'evidence',id:'c4_metal'}]},
+  forest:{name:'葫芦森林',script:[S('zuoteng','喂！别碰我的相机！'),S('naruhodo','我是律师。你是……'),S('zuoteng','自由摄影师佐藤！我在拍葫芦湖水怪！'),{t:'evidence',id:'c4_lake'},{t:'evidence',id:'c4_camera'},S('naruhodo','（湖面上有船，船上有人。）')]},
+  police:{name:'警察署刑事科',script:[S('tianbian','解剖记录在这里。'),{t:'evidence',id:'c4_autopsy'},{t:'evidence',id:'c4_bullet'},{t:'evidence',id:'c4_pistol'},S('naruhodo','（死因是头部钝器……不是枪伤。）')]},
+  hoshino:{name:'星野法律事务所',script:[S('naruhodo','（星野律师的事务所……）'),{t:'evidence',id:'c4_oldcase'},{t:'evidence',id:'c4_oldphoto'},S('naruhodo','（白夜事件……15年前。）')]},
+  detention2:{name:'拘留所（再次）',script:[S('prosecutor','……你还来做什么。'),S('naruhodo','白石。白夜事件……和你有关吧。'),S('prosecutor','……'),S('naruhodo','你不说，我就自己查。但我需要你亲口委托我。'),S('prosecutor','……随你便。'),{t:'evidence',id:'c4_letter'}]}
+},
+courts:[
+  {intro:[S('judge','现在开庭。审理白石检察官涉嫌杀人一案。'),S('heiyan','检察方准备完毕。'),S('naruhodo','准备完毕。'),S('heiyan','请传唤田边刑警。'),S('tianbian','我来了。')],
+   testimonies:[
+     {title:'田边刑警的证词 ～逮捕白石～',statements:[
+       {text:'我在租船小屋附近发现了白石检察官。',press:[S('tianbian','他就在湖边站着。')],present:null},
+       {text:'他手里拿着手枪，枪口还冒着烟。',press:[S('tianbian','刚开过枪！')],present:{evidence:'c4_pistol',after:[{t:'objection'},S('naruhodo','弹仓少了2发子弹，但被害者体内没有子弹！'),S('naruhodo','如果白石开了枪，子弹去了哪里？'),S('tianbian','这……我不知道！'),S('judge','重新陈述。')]}},
+       {text:'被害者星野律师倒在不远处。',press:[S('tianbian','头部有伤。')],present:null},
+       {text:'当时现场只有他们两个人。',press:[S('tianbian','没有其他人！')],present:null}],
+       after:[S('naruhodo','（子弹去了哪里……这是关键。）')]},
+     {title:'田边刑警的证词 ～现场情况～',statements:[
+       {text:'手枪确实在白石手里。',press:[S('tianbian','我亲眼看到的。')],present:null},
+       {text:'被害者是被钝器击打头部致死的。',press:[S('tianbian','解剖记录是这么写的。')],present:null},
+       {text:'现场没有找到子弹。',press:[S('tianbian','一颗都没找到。')],present:null},
+       {text:'所以白石开枪后，子弹一定打中了什么。',press:[S('tianbian','肯定是这样！')],present:{evidence:'c4_metal',after:[{t:'objection'},S('naruhodo','那就用金属探测器找找看。'),S('naruhodo','（探测器在湖边发出了警报……）'),S('naruhodo','子弹不在现场，被什么东西带走了。'),S('judge','子弹可能还在某个人体内？'),S('naruhodo','正是。'),S('judge','重新陈述！')]}}],
+       after:[S('naruhodo','（子弹在体内……但解剖记录说没有子弹。）')]}],
+   after:[S('judge','休庭！明天继续审理。'),S('naruhodo','（去星野法律事务所，找星野律师的遗物。）')]},
+  {intro:[S('judge','继续审理。'),S('heiyan','检察方传唤自由摄影师佐藤。'),S('zuoteng','大家好！我是佐藤！')],
+   testimonies:[
+     {title:'佐藤的证词 ～目击～',statements:[
+       {text:'那天晚上，我在葫芦湖边拍水怪。',press:[S('zuoteng','葫芦湖水怪「葫西」！')],present:null},
+       {text:'我看到湖面上有一艘小船。',press:[S('zuoteng','船上好像有两个人。')],present:null},
+       {text:'然后我听到了一声巨响。',press:[S('zuoteng','砰！的一声！')],present:null},
+       {text:'我立刻按下了快门。',press:[S('zuoteng','这是我的习惯！')],present:{evidence:'c4_camera',after:[{t:'objection'},S('naruhodo','这是声音感应相机，听到巨响自动拍照！'),S('naruhodo','所以照片拍摄的时间，就是巨响发生的时间！'),S('naruhodo','请看这张照片！'),{t:'evidence',id:'c4_lake2'},S('naruhodo','船上两个人，还有开枪的火光！'),S('judge','开枪时船上有两个人？'),S('naruhodo','正是。而白石在岸上。'),S('judge','重新陈述！')]}}],
+       after:[S('naruhodo','（照片证明开枪时白石不在船上。）')]},
+     {title:'佐藤的证词 ～枪声～',statements:[
+       {text:'我听到的确实是枪声。',press:[S('zuoteng','很大声！')],present:null},
+       {text:'枪声之后我才拍的照片。',press:[S('zuoteng','相机自动拍的。')],present:null},
+       {text:'照片上船里有两个人。',press:[S('zuoteng','看得清清楚楚！')],present:null},
+       {text:'其中一个人开了枪。',press:[S('zuoteng','有火光！')],present:{evidence:'c4_lake2',after:[{t:'objection'},S('naruhodo','你确定开枪的人在船上？'),S('zuoteng','照片上都有火光啊！'),S('naruhodo','（火光……但白石在岸上。）'),S('naruhodo','如果开枪的不是白石，那会是谁？'),S('judge','本庭需要进一步证据。'),S('judge','休庭！')]}}],
+       after:[S('naruhodo','（船上的第二个人……必须查清楚。）')]}],
+   after:[S('naruhodo','（白石，你到底在隐瞒什么。）')]},
+  {intro:[S('judge','最终日审理。'),S('heiyan','检察方传唤白石检察官本人作证。'),S('prosecutor','……'),S('judge','证人，请就白夜事件向本庭陈述。')],
+   testimonies:[
+     {title:'白石的证词 ～白夜事件・自供～',statements:[
+       {text:'15年前，我父亲在电梯里被枪杀。',press:[S('prosecutor','凶手已经被捕。')],present:null},
+       {text:'那天，我就在现场附近。',press:[S('prosecutor','我听到了枪声。')],present:null},
+       {text:'我父亲是被人用手枪打死的。',press:[S('prosecutor','一枪毙命。')],present:null},
+       {text:'凶手开枪后，把枪留在了现场。',press:[S('prosecutor','这是警方的结论。')],present:{evidence:'c4_oldphoto',after:[{t:'objection'},S('naruhodo','电梯门上有两处弹痕！'),S('naruhodo','一枪不可能留下两处弹痕。'),S('naruhodo','除非——那天开了两枪！'),S('prosecutor','…………'),S('naruhodo','第二枪是谁中的？'),S('prosecutor','……是黑岩豪。'),S('naruhodo','用金属探测器检查黑岩豪的身体！'),S('naruhodo','如果他体内有子弹，就能证明那天开了两枪！'),S('judge','重新陈述！')]}}],
+       after:[S('naruhodo','（黑岩豪体内有子弹……）')]},
+     {title:'白石的证词 ～真相～',statements:[
+       {text:'那天，电梯里除了我父亲，还有黑岩豪。',press:[S('prosecutor','黑岩豪也在。')],present:null},
+       {text:'凶手开枪，打中了我父亲。',press:[S('prosecutor','父亲当场死亡。')],present:null},
+       {text:'黑岩豪还击，打中了凶手。',press:[S('prosecutor','但凶手逃走了。')],present:null},
+       {text:'我父亲……是被黑岩豪的子弹打中的。',press:[S('prosecutor','……不，不对。')],present:{evidence:'c4_autopsy2',after:[{t:'objection'},S('naruhodo','你父亲体内没有子弹。而黑岩豪体内有子弹。'),S('naruhodo','所以——那天开枪打中黑岩豪的人，是你父亲！'),S('naruhodo','你父亲是在保护你！'),S('prosecutor','………………'),S('naruhodo','白石。你父亲不是凶手。'),S('judge','被告白石检察官，无罪！')]}}],
+       after:null}],
+   after:[S('prosecutor','……林。'),S('naruhodo','嗯？'),S('prosecutor','……谢谢。'),S('naruhodo','（真相永远只有一个。）'),{t:'win'}]}],
+ending:[S('judge','被告白石检察官，当庭释放。'),S('maya','太好了！白石检察官！'),S('prosecutor','……林。这次是我欠你的。'),S('naruhodo','不用谢。下次请我喝茶就行。'),{t:'win'}],
+autoGive:['c4_oldcase','c4_autopsy2'],bgm:{invest:'invest',court:'court',tense:'tense'}};
+
+CHAPTERS.ch5={id:'ch5',num:'第五章',title:'终章·逆転の尽头',icon:'🌟',desc:'田边刑警被控杀害山田律师。最后一战。',
+evidence:{
+  c5_overview:{name:'案件概要',icon:'📄',desc:'山田律师被害案。案发20:30左右。被告：田边刑警。'},
+  c5_photo:{name:'现场照片',icon:'📷',desc:'山田律师倒在办公桌前，桌上有翻倒的茶杯、沾血的镇纸、录音笔。'},
+  c5_paper:{name:'凶器：镇纸',icon:'🗿',desc:'检出田边刑警的指纹，也有山田律师的指纹。'},
+  c5_recorder:{name:'录音笔',icon:'🎙️',desc:'20:30 "田边刑警来了"（山田）\n20:35 "案子的事，我再想想"（田边）\n20:40 "那我先走了"（田边）\n20:45 "你来了"（山田）\n20:46 （撞击声，录音中断）'},
+  c5_video:{name:'监控录像',icon:'📹',desc:'20:30 田边进入\n20:40 田边离开\n20:45 另一名男子进入\n20:50 该男子离开'},
+  c5_watch:{name:'田边的手表',icon:'⌚',desc:'显示20:40，表盘有裂痕。田边称离开时撞门框，表停了。'}
+},
+intro:[S('maya','林律师……田边刑警被逮捕了……'),S('naruhodo','什么？！'),S('maya','说是杀了山田律师……'),S('naruhodo','田边……杀人？'),S('naruhodo','（田边……之前帮过我的人。这次我一定要帮他。）'),{t:'evidence',id:'c5_overview'}],
+spots:{
+  office:{name:'山田法律事务所',script:[S('naruhodo','这就是案发现场……'),{t:'evidence',id:'c5_photo'},{t:'evidence',id:'c5_paper'},S('naruhodo','（镇纸上有田边的指纹……）'),{t:'evidence',id:'c5_recorder'},S('naruhodo','（录音笔记录到20:45有人来了。）')]},
+  monitor:{name:'大楼监控室',script:[S('naruhodo','这是当晚的监控。'),{t:'evidence',id:'c5_video'},S('naruhodo','（20:30田边进入，20:40有人离开。20:45另一个人进入，20:50离开。）')]},
+  detention:{name:'田边刑警（拘留所）',script:[S('tianbian','林律师……我真的没杀他。'),S('naruhodo','我相信你。'),S('tianbian','20:30我到了事务所，20:40就走了。走的时候撞了门框，手表摔停了。'),{t:'evidence',id:'c5_watch'},S('naruhodo','（手表停在20:40……这是关键。）')]},
+  assistant:{name:'山田的助手 山本',script:[S('yamamoto','林律师……我很遗憾。'),S('naruhodo','山本先生，当晚你在哪？'),S('yamamoto','我一直在事务所加班，直到20:50才走。'),S('naruhodo','（20:50？但监控显示20:40就有人离开了。）'),S('yamamoto','田边刑警20:30来的，20:50才走。'),S('naruhodo','（而且田边的手表停在20:40。山本的证词……有问题。）')]}
+},
+courtIntro:[S('judge','现在开庭。审理山田律师被害一案。'),S('heiyan','准备完毕。'),S('naruhodo','准备完毕。'),S('heiyan','请传唤证人 山本。'),S('yamamoto','我来了。')],
+testimonies:[
+  {title:'山本的证词 ～案发当晚～',statements:[
+    {text:'案发当晚，我一直在事务所加班。',press:[S('yamamoto','对，一直在。')],present:null},
+    {text:'20:30田边刑警来了，和山田先生谈了很久。',press:[S('yamamoto','谈了很久！')],present:null},
+    {text:'20:50田边刑警才离开。',press:[S('yamamoto','对，20:50走的。')],present:{evidence:'c5_watch',after:[{t:'objection'},S('naruhodo','田边的手表停在20:40！'),S('naruhodo','他20:40离开时撞到门框，表停了。'),S('naruhodo','也就是说，田边20:40就已经离开了！'),S('yamamoto','呜……！'),S('heiyan','证人，请解释。'),S('yamamoto','我记错了！'),S('judge','重新陈述。')]}},
+    {text:'我亲眼看到田边刑警离开的。',press:[S('yamamoto','我看得清清楚楚！')],present:null}],
+    after:[S('naruhodo','（第一句改口了。）')]},
+  {title:'山本的证词 ～时间线～',statements:[
+    {text:'好吧，田边是20:40走的。',press:[S('yamamoto','我承认。')],present:null},
+    {text:'但那之后，我一直在事务所。',press:[S('yamamoto','一直待到20:50。')],present:null},
+    {text:'20:50我离开时，山田先生还活着。',press:[S('yamamoto','还活着！')],present:{evidence:'c5_recorder',after:[{t:'objection'},S('naruhodo','录音笔记录到20:45山田说"你来了"，20:46撞击声录音中断！'),S('naruhodo','如果山田20:50还活着，录音笔为什么会中断？'),S('yamamoto','那、那是……'),S('naruhodo','而且，20:45来的人是谁？'),S('yamamoto','……'),S('judge','证人，请解释。'),S('heiyan','……请重新陈述。')]}}],
+    after:[S('naruhodo','（时间线被戳穿了。）')]},
+  {title:'山本的证词 ～最后的挣扎～',statements:[
+    {text:'好吧，20:45有人来了。',press:[S('yamamoto','但我不知道是谁！')],present:null},
+    {text:'我一直在事务所，但没看到那个人。',press:[S('yamamoto','我在里面的房间！')],present:null},
+    {text:'我听到响声后跑出来，山田先生已经倒下了。',press:[S('yamamoto','真的！')],present:null},
+    {text:'凶手一定是田边！他20:45又回来了！',press:[S('yamamoto','肯定是他！')],present:{evidence:'c5_video',after:[{t:'objection'},S('naruhodo','监控显示20:45进入大楼的是另一个人！'),S('naruhodo','20:50离开的也是那个人！田边20:40就离开了！'),S('yamamoto','呜……！'),S('heiyan','……那么，20:45进入的人是谁？'),S('naruhodo','证人山本！就是你！'),S('naruhodo','你用镇纸杀害了山田律师，然后嫁祸给田边！'),S('yamamoto','……是我干的。'),S('yamamoto','山田先生发现了我挪用公款……他说要报警……'),S('judge','被告田边刑警，无罪！')]}}],
+    after:null}],
+ending:[S('judge','真凶山本当场认罪。被告田边刑警，当庭释放。'),S('tianbian','林律师……谢谢你！'),S('naruhodo','要谢就谢那些证据吧。'),S('naruhodo','（五场审判，全部结束。）'),S('naruhodo','（真相永远只有一个。）'),{t:'win'}],
+autoGive:['c5_video','c5_recorder'],bgm:{invest:'invest',court:'court',tense:'tense'}};
+
+/* ============ 全局状态 ============ */
+const G={chapter:null,hp:5,maxHp:5,evidence:[],stopped:false,mode:'title',testimony:null,stmtIdx:0,recordMode:'view',testimonyResolve:null,investDone:{},investResolve:null,courtIndex:0};
+const $=id=>document.getElementById(id);
+const gameEl=$('game'),hpEl=$('hp'),speakerEl=$('speaker'),dialogTextEl=$('dialog-text'),dialogEl=$('dialog'),charSprite=$('char-sprite'),actionsEl=$('actions'),testimonyPanel=$('testimony-panel'),testimonyTitleEl=$('testimony-title'),testimonyListEl=$('testimony-list'),recordModal=$('record-modal'),recListEl=$('rec-list'),recDetailEl=$('rec-detail'),investModal=$('invest-modal'),objectionEl=$('objection');
+function getEv(id){ return CHAPTERS[G.chapter]?.evidence[id]; }
+function saveProgress(chId){ try{ const arr=JSON.parse(localStorage.getItem('gyakuten_cleared')||'[]'); if(!arr.includes(chId)){ arr.push(chId); localStorage.setItem('gyakuten_cleared',JSON.stringify(arr)); } }catch(e){} }
+function getCleared(){ try{ return JSON.parse(localStorage.getItem('gyakuten_cleared')||'[]'); }catch(e){ return []; } }
+function addEvidence(id){ const e=getEv(id); if(!e) return; if(e.replaces){ const idx=G.evidence.indexOf(e.replaces); if(idx>=0) G.evidence.splice(idx,1); } if(!G.evidence.includes(id)){ G.evidence.push(id); SFX.gain(); } }
+
+let typingTimer=null,typingResolve=null,typingDone=true,resolveClick=null;
+function typeText(text,speed=25){ return new Promise(resolve=>{ dialogTextEl.textContent=''; typingDone=false; let i=0; const finish=()=>{ clearInterval(typingTimer); typingTimer=null; dialogTextEl.textContent=text; typingDone=true; typingResolve=null; resolve(); }; typingResolve=finish; typingTimer=setInterval(()=>{ if(i>=text.length){ finish(); return; } dialogTextEl.textContent+=text[i++]; if(i%4===0) SFX.text(); },speed); }); }
+function waitClick(){ return new Promise(r=>{ resolveClick=r; }); }
+function showChar(who){ const c=CHARS[who]; if(!c) return; charSprite.textContent=c.emoji; charSprite.style.color=c.color; charSprite.style.textShadow=`0 0 44px ${c.color}`; charSprite.classList.remove('pop'); void charSprite.offsetWidth; charSprite.classList.add('pop'); }
+function hideChar(){ charSprite.textContent=''; }
+async function say(who,text){ if(G.stopped) return; if(who&&CHARS[who]){ showChar(who); speakerEl.textContent=CHARS[who].name; speakerEl.style.color=CHARS[who].color; speakerEl.style.display='block'; } else { hideChar(); speakerEl.style.display='none'; } await typeText(text); if(G.stopped) return; await waitClick(); }
+async function objectionSequence(){ if(G.stopped) return; SFX.objection(); objectionEl.classList.remove('hidden'); objectionEl.classList.remove('animate'); void objectionEl.offsetWidth; objectionEl.classList.add('animate'); gameEl.classList.add('shake'); await new Promise(r=>setTimeout(r,950)); gameEl.classList.remove('shake'); objectionEl.classList.add('hidden'); objectionEl.classList.remove('animate'); }
+async function runScript(steps){ for(const s of steps){ if(G.stopped) return; if(s.t==='say') await say(s.who,s.text); else if(s.t==='evidence'){ addEvidence(s.id); await say(null,`【获得证物：${getEv(s.id)?.name||''}】`); } else if(s.t==='objection') await objectionSequence(); else if(s.t==='win') SFX.win(); else if(s.t==='shake'){ gameEl.classList.add('shake'); setTimeout(()=>gameEl.classList.remove('shake'),400); } else if(s.t==='wait') await new Promise(r=>setTimeout(r,s.ms)); } }
+
+function renderTestimony(){ const t=G.testimony; if(!t) return; testimonyTitleEl.textContent=t.title; testimonyListEl.innerHTML=''; t.statements.forEach((st,i)=>{ const div=document.createElement('div'); div.className='stmt'+(i===G.stmtIdx?' active':''); div.textContent=st.text; div.onclick=(e)=>{ e.stopPropagation(); setStmt(i); }; testimonyListEl.appendChild(div); }); const a=testimonyListEl.querySelector('.stmt.active'); if(a) a.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+function setStmt(i){ const n=G.testimony.statements.length; G.stmtIdx=((i%n)+n)%n; SFX.cursor(); renderTestimony(); }
+function showTestimony(){ testimonyPanel.classList.remove('hidden'); actionsEl.classList.remove('hidden'); dialogEl.classList.add('hidden'); renderTestimony(); }
+function hideTestimony(){ testimonyPanel.classList.add('hidden'); actionsEl.classList.add('hidden'); dialogEl.classList.remove('hidden'); }
+async function runTestimony(t){ G.mode='testimony'; G.testimony=t; G.stmtIdx=0; showTestimony(); return new Promise(resolve=>{ G.testimonyResolve=resolve; }); }
+async function doPress(){ if(G.mode!=='testimony'||!G.testimony) return; const st=G.testimony.statements[G.stmtIdx]; hideTestimony(); if(!st.press||st.press.length===0) await say('naruhodo','（这条证言……没什么可追问的。）'); else await runScript(st.press); if(G.stopped) return; showTestimony(); }
+async function doPresent(evId){ if(G.mode!=='testimony'||!G.testimony) return; const st=G.testimony.statements[G.stmtIdx],p=st.present; if(p&&p.evidence===evId){ hideTestimony(); G.mode='script'; await runScript(p.after); if(G.stopped) return; const r=G.testimonyResolve; G.testimonyResolve=null; if(r) r(); } else { hideTestimony(); G.hp--; updateHP(); SFX.wrong(); if(G.hp<=0){ gameOver(); return; } await say('judge','辩护人！这与本案无关！'); await say('heiyan','哼，看来辩护方已经无计可施了。'); await say('naruhodo','（……冷静。再仔细看看证物和证言。）'); if(G.stopped) return; showTestimony(); } }
+
+function openRecord(mode){ G.recordMode=mode; recDetailEl.innerHTML='<p style="color:#6b7599">请选择左侧的证物查看详情。</p>'; renderRecord(); recordModal.classList.remove('hidden'); SFX.click(); }
+function closeRecord(){ recordModal.classList.add('hidden'); }
+function renderRecord(){ recListEl.innerHTML=''; if(G.evidence.length===0){ recListEl.innerHTML='<p style="color:#6b7599;padding:10px">目前没有证物。</p>'; return; } G.evidence.forEach(id=>{ const e=getEv(id); if(!e) return; const div=document.createElement('div'); div.className='rec-item'; div.innerHTML=`<span class="rec-icon">${e.icon}</span><span>${e.name}</span>`; div.onclick=(ev)=>{ ev.stopPropagation(); recListEl.querySelectorAll('.rec-item').forEach(x=>x.classList.remove('sel')); div.classList.add('sel'); SFX.cursor(); let html=`<h4>${e.icon} ${e.name}</h4><p>${e.desc.replace(/\n/g,'<br>')}</p>`; if(G.recordMode==='present') html+=`<button id="btn-do-present" data-id="${id}">出示此证物 ▶</button>`; recDetailEl.innerHTML=html; const btn=document.getElementById('btn-do-present'); if(btn) btn.onclick=(e2)=>{ e2.stopPropagation(); closeRecord(); doPresent(id); }; }; recListEl.appendChild(div); }); }
+
+function showInvest(){ const ch=CHAPTERS[G.chapter],wrap=$('invest-spots'); wrap.innerHTML=''; Object.keys(ch.spots).forEach(key=>{ const sp=ch.spots[key]; const btn=document.createElement('button'); btn.className='spot-btn'+(G.investDone[key]?' done':''); btn.innerHTML=`<span>${sp.name}</span><span class="tag">${G.investDone[key]?'已调查':'调查 ▶'}</span>`; btn.onclick=(e)=>{ e.stopPropagation(); doInvest(key); }; wrap.appendChild(btn); }); const allDone=Object.keys(ch.spots).every(k=>G.investDone[k]); const endBtn=$('btn-end-invest'); if(allDone) endBtn.classList.remove('hidden'); else endBtn.classList.add('hidden'); investModal.classList.remove('hidden'); }
+async function doInvest(key){ investModal.classList.add('hidden'); dialogEl.classList.remove('hidden'); await runScript(CHAPTERS[G.chapter].spots[key].script); if(G.stopped) return; G.investDone[key]=true; showInvest(); }
+function investigationLoop(){ return new Promise(resolve=>{ G.investResolve=resolve; showInvest(); }); }
+function endInvestigation(){ investModal.classList.add('hidden'); const r=G.investResolve; G.investResolve=null; if(r) r(); }
+
+function updateHP(){ hpEl.innerHTML=''; for(let i=0;i<G.maxHp;i++){ const s=document.createElement('span'); s.textContent=i<G.hp?'❤️':'🖤'; hpEl.appendChild(s); } }
+function gameOver(){ G.stopped=true; G.mode='end'; resolveClick=null; stopBGM(); const es=$('end-screen'); es.classList.remove('hidden'); es.innerHTML=`<h2>GUILTY</h2><div class="verdict bad">被告 有罪 ——</div><p style="color:#8b93b5;max-width:520px;text-align:center;line-height:1.9;font-size:14px">辩护人接连出示了无关的证据，审判长失去了耐心。</p><button id="btn-to-chapters">返回章节选择</button>`; document.getElementById('btn-to-chapters').onclick=(e)=>{ e.stopPropagation(); toChapterScreen(); }; }
+function winScreen(){ G.mode='end'; stopBGM(); saveProgress(G.chapter); const ch=CHAPTERS[G.chapter]; const es=$('end-screen'); es.classList.remove('hidden'); es.innerHTML=`<h2>NOT GUILTY</h2><div class="verdict">被告 无罪 ——</div><p style="color:#8b93b5;max-width:520px;text-align:center;line-height:1.9;font-size:14px">${ch.num}「${ch.title}」<br>案件圆满解决。<br><br>剩余生命：${'❤️'.repeat(G.hp)}<br>收集证物：${G.evidence.length} / ${Object.keys(ch.evidence).length}</p><button id="btn-to-chapters">返回章节选择</button>`; document.getElementById('btn-to-chapters').onclick=(e)=>{ e.stopPropagation(); toChapterScreen(); }; }
+function toChapterScreen(){ $('end-screen').classList.add('hidden'); dialogEl.classList.remove('hidden'); hideChar(); showChapterScreen(); }
+
+function showChapterScreen(){ G.mode='chapter'; stopBGM(); $('title-screen').classList.add('hidden'); $('end-screen').classList.add('hidden'); $('chapter-screen').classList.remove('hidden'); const list=$('chapter-list'); list.innerHTML=''; const cleared=getCleared(); Object.values(CHAPTERS).forEach(ch=>{ if(!ch.id) return; const isCleared=cleared.includes(ch.id); const card=document.createElement('div'); card.className='chapter-card'+(isCleared?' cleared':''); card.innerHTML=`<div class="ch-icon">${ch.icon}</div><div class="ch-num">${ch.num}</div><div class="ch-title">${ch.title}</div><div class="ch-desc">${ch.desc}</div>${isCleared?'<div class="ch-cleared">✅</div>':''}`; card.onclick=(e)=>{ e.stopPropagation(); SFX.click(); if(audioCtx && audioCtx.state==='suspended') audioCtx.resume().catch(()=>{}); $('chapter-screen').classList.add('hidden'); runChapter(ch.id); }; list.appendChild(card); }); }
+
+async function runChapter(chId){
+  const ch=CHAPTERS[chId];
+  G.chapter=chId; G.hp=5; G.maxHp=5; G.evidence=[]; G.stopped=false; G.investDone={};
+  G.mode='script'; G.testimony=null; G.stmtIdx=0; G.courtIndex=0;
+  resolveClick=null; typingDone=true; typingResolve=null;
+  if(typingTimer){ clearInterval(typingTimer); typingTimer=null; }
+  hideChar(); dialogEl.classList.remove('hidden'); testimonyPanel.classList.add('hidden'); actionsEl.classList.add('hidden'); updateHP();
+  playBGM(ch.bgm?.invest||'invest');
+  await runScript(ch.intro); if(G.stopped) return;
+  if(ch.courts){
+    G.mode='investigate'; await investigationLoop(); if(G.stopped) return;
+    for(let ci=0;ci<ch.courts.length;ci++){
+      const court=ch.courts[ci]; G.courtIndex=ci;
+      for(const id of (ch.autoGive||[])) if(!G.evidence.includes(id)) addEvidence(id);
+      G.mode='script'; playBGM(ch.bgm?.court||'court');
+      await say(null,`—— 第 ${ci+1} 次庭审 ——`);
+      await runScript(court.intro); if(G.stopped) return;
+      for(const t of court.testimonies){ await runTestimony(t); if(G.stopped) return; if(t.after&&t.after.length){ await runScript(t.after); if(G.stopped) return; } }
+      if(court.after&&court.after.length){ await runScript(court.after); if(G.stopped) return; }
+      if(ci<ch.courts.length-1){ playBGM(ch.bgm?.invest||'invest'); G.investDone={}; G.mode='investigate'; await say(null,'—— 休庭 · 调查 ——'); await investigationLoop(); if(G.stopped) return; }
+    }
+    await runScript(ch.ending); if(G.stopped) return; winScreen();
+  } else {
+    G.mode='investigate'; await investigationLoop(); if(G.stopped) return;
+    G.mode='script'; for(const id of (ch.autoGive||[])) if(!G.evidence.includes(id)) addEvidence(id);
+    playBGM(ch.bgm?.court||'court'); await say(null,'—— 法庭 ——');
+    await runScript(ch.courtIntro); if(G.stopped) return;
+    for(const t of ch.testimonies){ await runTestimony(t); if(G.stopped) return; if(t.after&&t.after.length){ await runScript(t.after); if(G.stopped) return; } }
+    await runScript(ch.ending); if(G.stopped) return; winScreen();
+  }
+}
+
+gameEl.addEventListener('click',(e)=>{
+  if(G.mode==='title'||G.mode==='end'||G.mode==='chapter') return;
+  if(e.target.closest('button')) return;
+  if(e.target.closest('.modal')) return;
+  if(e.target.closest('#testimony-panel')) return;
+  if(e.target.closest('#actions')) return;
+  if(!typingDone){ if(typingResolve) typingResolve(); return; }
+  if(resolveClick){ const r=resolveClick; resolveClick=null; r(); }
+});
+$('btn-prev').addEventListener('click',(e)=>{ e.stopPropagation(); if(G.mode==='testimony') setStmt(G.stmtIdx-1); });
+$('btn-next').addEventListener('click',(e)=>{ e.stopPropagation(); if(G.mode==='testimony') setStmt(G.stmtIdx+1); });
+$('btn-press').addEventListener('click',(e)=>{ e.stopPropagation(); doPress(); });
+$('btn-present').addEventListener('click',(e)=>{ e.stopPropagation(); if(G.mode==='testimony') openRecord('present'); });
+$('btn-record').addEventListener('click',(e)=>{ e.stopPropagation(); openRecord('view'); });
+$('record-close').addEventListener('click',(e)=>{ e.stopPropagation(); closeRecord(); });
+recordModal.addEventListener('click',(e)=>{ e.stopPropagation(); });
+$('btn-end-invest').addEventListener('click',(e)=>{ e.stopPropagation(); endInvestigation(); });
+investModal.addEventListener('click',(e)=>{ e.stopPropagation(); });
+$('btn-sound').addEventListener('click',(e)=>{ e.stopPropagation(); soundOn=!soundOn; $('btn-sound').textContent=soundOn?'🔊':'🔇'; });
+$('btn-music').addEventListener('click',(e)=>{ e.stopPropagation(); musicOn=!musicOn; $('btn-music').textContent=musicOn?'🎵':'🚫'; if(musicOn){ initAudio(); if(G.mode==='investigate') playBGM(CHAPTERS[G.chapter]?.bgm?.invest||'invest'); else if(G.mode==='testimony'||G.mode==='script') playBGM(CHAPTERS[G.chapter]?.bgm?.court||'court'); } else stopBGM(); });
+$('btn-restart').addEventListener('click',(e)=>{ e.stopPropagation(); if(confirm('确定要重新开始吗？')) location.reload(); });
+$('btn-start').addEventListener('click',(e)=>{ e.stopPropagation(); SFX.click(); initAudio(); showChapterScreen(); });
+
+document.addEventListener('keydown',(e)=>{
+  if(G.mode==='title'||G.mode==='end'||G.mode==='chapter') return;
+  if(e.key===' '||e.key==='Enter'){ e.preventDefault(); if(!typingDone&&typingResolve){ typingResolve(); return; } if(resolveClick){ const r=resolveClick; resolveClick=null; r(); } }
+  if(G.mode==='testimony'){ if(e.key==='ArrowLeft') setStmt(G.stmtIdx-1); if(e.key==='ArrowRight') setStmt(G.stmtIdx+1); if(e.key==='z'||e.key==='Z') doPress(); if(e.key==='x'||e.key==='X') openRecord('present'); }
+  if(e.key==='Escape') closeRecord();
+});
+updateHP();
+</script>
+</body>
+</html>
